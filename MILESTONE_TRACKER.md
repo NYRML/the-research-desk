@@ -5,7 +5,7 @@
 | **Milestone 0** | Workspace inspection, Git init, core documentation, config templates | Completed | Directory inspection, docs created |
 | **Milestone 1** | Python 3.12 + Node.js setup, FastAPI skeleton, React+Vite shell, shared schemas | Completed | `pytest` (4/4 passed) + Vite build (`dist/` built) |
 | **Milestone 2A** | Market Data Provider (`yfinance` + deterministic demo fixtures + technical indicators) | Completed | `pytest` (9/9 passed) |
-| **Milestone 2B+** | Remaining Data Providers (Fundamentals, News, Macro) | Pending | Provider unit tests |
+| **Milestone 2B–2E** | News (GDELT/RSS), Fundamentals (yfinance), Macro (World Bank) + 4-provider integration | Completed | `pytest` (19/19 passed) |
 | **Milestone 3** | Deterministic calculations & 5 individual agents | Pending | Agent unit tests |
 | **Milestone 4** | LangGraph orchestration + SQLite persistence | Pending | Graph integration tests |
 | **Milestone 5** | Classical ML pipeline (features, labels, chronological split, metrics, joblib) | Pending | Separate ML `pytest` suite |

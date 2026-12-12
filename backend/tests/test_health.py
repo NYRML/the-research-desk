@@ -26,7 +26,7 @@ def test_research_endpoint_nse_normalization() -> None:
     assert data["normalized_ticker"] == "RELIANCE.NS"
     assert data["exchange"] == "NSE"
     assert data["period"] == "1y"
-    assert len(data["agents"]) == 1
+    assert len(data["agents"]) == 4
 
 
 def test_research_endpoint_us_ticker() -> None:
