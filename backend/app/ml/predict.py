@@ -55,13 +55,7 @@ def predict_direction(
                 latest_data_date=latest_date,
                 unavailable_reason=str(exc),
             )
-        except Exception as exc:
-            return MLPredictionResult(
-                available=False,
-                normalized_ticker=normalized_ticker,
-                latest_data_date=latest_date,
-                unavailable_reason=f"ML training failed: {exc}",
-            )
+
 
     latest_X = valid_features.iloc[[-1]][FEATURE_COLUMNS]
     pred_label = str(pipeline.predict(latest_X)[0])
