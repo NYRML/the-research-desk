@@ -161,7 +161,7 @@ def test_research_endpoint_graceful_degradation_when_news_fails() -> None:
 
     assert response.status_code == 200
     data = response.json()
-    assert len(data["agents"]) == 4
+    assert len(data["agents"]) == 5
     statuses = {a["agent_name"]: a["status"] for a in data["agents"]}
     assert statuses["Market Data Agent"] == "completed"
     assert statuses["News & Sentiment Agent"] == "failed"

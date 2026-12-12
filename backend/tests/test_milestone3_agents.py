@@ -21,11 +21,11 @@ client = TestClient(app)
 
 
 def test_langgraph_complete_workflow_demo_mode() -> None:
-    state = run_research_workflow("RELIANCE", Exchange.NSE, AnalysisPeriod.THREE_MONTHS)
+    state = run_research_workflow("RELIANCE", Exchange.NSE, AnalysisPeriod.ONE_YEAR)
     assert state["workflow_status"] == "completed"
     assert state["normalized_ticker"] == "RELIANCE.NS"
     findings = state["findings"]
-    assert len(findings) == 4
+    assert len(findings) == 5
     assert all(f["status"] == AgentStatus.COMPLETED.value for f in findings)
 
 
@@ -97,5 +97,5 @@ def test_api_research_endpoint_with_langgraph() -> None:
     assert response.status_code == 200
     data = response.json()
     assert data["normalized_ticker"] == "INFY.NS"
-    assert len(data["agents"]) == 4
+    assert len(data["agents"]) == 5
     assert "finding" in data["agents"][0]["data"]

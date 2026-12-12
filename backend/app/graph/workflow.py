@@ -9,6 +9,7 @@ from langgraph.graph import END, START, StateGraph
 from app.agents.fundamental_agent import run_fundamental_agent
 from app.agents.macro_agent import run_macro_agent
 from app.agents.market_agent import run_market_agent
+from app.agents.ml_agent import run_ml_agent
 from app.agents.news_agent import run_news_agent
 from app.agents.schemas import AgentFinding
 from app.config import Settings, get_settings
@@ -29,11 +30,13 @@ class ResearchGraphState(TypedDict, total=False):
     demo_mode: bool
     enable_fundamental_agent: bool
     enable_macro_agent: bool
+    enable_ml_model: bool
 
     market_finding: dict[str, Any]
     news_finding: dict[str, Any]
     fundamental_finding: dict[str, Any]
     macro_finding: dict[str, Any]
+    ml_finding: dict[str, Any]
 
     findings: list[dict[str, Any]]
     workflow_status: str
@@ -131,12 +134,39 @@ def _macro_node(state: ResearchGraphState) -> dict[str, Any]:
     return {"macro_finding": finding.model_dump()}
 
 
+def _ml_node(state: ResearchGraphState) -> dict[str, Any]:
+    if not state.get("enable_ml_model", True):
+        finding = AgentFinding(
+            agent_name="ML Prediction Agent",
+            status=AgentStatus.SKIPPED,
+            confidence_explanation="Disabled by ENABLE_ML_MODEL=false.",
+        )
+        return {"ml_finding": finding.model_dump()}
+
+    try:
+        data = fetch_market_data(
+            state["ticker"],
+            state["exchange"],
+            state["period"],
+            demo_mode=state.get("demo_mode", True),
+        )
+        finding = run_ml_agent(data)
+    except Exception as exc:
+        finding = AgentFinding(
+            agent_name="ML Prediction Agent",
+            status=AgentStatus.FAILED,
+            error=f"Unhandled ML agent error: {exc}",
+        )
+    return {"ml_finding": finding.model_dump()}
+
+
 def _aggregate_node(state: ResearchGraphState) -> dict[str, Any]:
     ordered = [
         state.get("market_finding"),
         state.get("news_finding"),
         state.get("fundamental_finding"),
         state.get("macro_finding"),
+        state.get("ml_finding"),
     ]
     findings = [f for f in ordered if f is not None]
     completed = sum(1 for f in findings if f.get("status") == AgentStatus.COMPLETED.value)
@@ -164,20 +194,23 @@ def build_research_graph():
     graph.add_node("news_agent", _news_node)
     graph.add_node("fundamental_agent", _fundamental_node)
     graph.add_node("macro_agent", _macro_node)
+    graph.add_node("ml_agent", _ml_node)
     graph.add_node("aggregate_results", _aggregate_node)
 
     graph.add_edge(START, "init_research")
-    # Parallel fan-out to all 4 specialist agents
+    # Parallel fan-out to all 5 specialist agents
     graph.add_edge("init_research", "market_agent")
     graph.add_edge("init_research", "news_agent")
     graph.add_edge("init_research", "fundamental_agent")
     graph.add_edge("init_research", "macro_agent")
+    graph.add_edge("init_research", "ml_agent")
 
     # Fan-in to aggregation
     graph.add_edge("market_agent", "aggregate_results")
     graph.add_edge("news_agent", "aggregate_results")
     graph.add_edge("fundamental_agent", "aggregate_results")
     graph.add_edge("macro_agent", "aggregate_results")
+    graph.add_edge("ml_agent", "aggregate_results")
     graph.add_edge("aggregate_results", END)
 
     return graph.compile()
@@ -199,5 +232,6 @@ def run_research_workflow(
         "demo_mode": cfg.demo_mode,
         "enable_fundamental_agent": cfg.enable_fundamental_agent,
         "enable_macro_agent": cfg.enable_macro_agent,
+        "enable_ml_model": cfg.enable_ml_model,
     }
     return compiled.invoke(initial_state)

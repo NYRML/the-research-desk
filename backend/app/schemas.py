@@ -40,6 +40,7 @@ class AgentStatus(str, Enum):
     PENDING = "pending"
     COMPLETED = "completed"
     SKIPPED = "skipped"
+    UNAVAILABLE = "unavailable"
     FAILED = "failed"
     STUB = "stub"
 
