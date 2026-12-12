@@ -1,0 +1,13 @@
+# MILESTONE_TRACKER.md — The Research Desk
+
+| Milestone | Description | Status | Verification |
+| :--- | :--- | :--- | :--- |
+| **Milestone 0** | Workspace inspection, Git init, core documentation, config templates | Completed | Directory inspection, docs created |
+| **Milestone 1** | Python 3.12 + Node.js setup, FastAPI skeleton, React+Vite shell, shared schemas | Completed | `pytest` (4/4 passed) + Vite build (`dist/` built) |
+| **Milestone 2** | Demo fixtures + Live Data Providers (Market, Fundamentals, News, Macro) | Pending | Provider unit tests |
+| **Milestone 3** | Deterministic calculations & 5 individual agents | Pending | Agent unit tests |
+| **Milestone 4** | LangGraph orchestration + SQLite persistence | Pending | Graph integration tests |
+| **Milestone 5** | Classical ML pipeline (features, labels, chronological split, metrics, joblib) | Pending | Separate ML `pytest` suite |
+| **Milestone 6** | LLM provider abstraction (Mock, Gemini, OpenRouter) + structured synthesis | Pending | LLM fallback & schema tests |
+| **Milestone 7** | Full React dashboard & end-to-end integration | Pending | End-to-end API + UI verification |
+| **Milestone 8** | Reliability score, full test suite, documentation sync, viva prep | Pending | All tests green, evidence registered |
