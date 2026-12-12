@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.providers.market import fetch_market_data
 from app.schemas import (
     AgentExecutionSummary,
     AgentStatus,
@@ -54,8 +55,53 @@ def health_check() -> HealthResponse:
 
 @app.post("/api/v1/research", response_model=ResearchResponse, tags=["research"])
 def run_research(payload: ResearchRequest) -> ResearchResponse:
-    """Milestone 1 vertical-slice research endpoint returning validated structure."""
+    """Research endpoint wired with Milestone 2A Market Data Provider."""
     norm_ticker = normalize_ticker(payload.ticker, payload.exchange)
+    market_result = fetch_market_data(
+        payload.ticker,
+        payload.exchange,
+        payload.period,
+        demo_mode=settings.demo_mode,
+    )
+
+    if market_result.error or market_result.indicators is None:
+        market_agent = AgentExecutionSummary(
+            agent_name="Market Data Agent",
+            status=AgentStatus.FAILED,
+            data_freshness=market_result.data_freshness,
+            retrieved_at=market_result.retrieved_at,
+            summary=f"Market data unavailable for {norm_ticker}.",
+            error=market_result.error,
+        )
+        memo = f"Market data retrieval failed for {norm_ticker}: {market_result.error}"
+    else:
+        ind = market_result.indicators
+        source_label = "DEMO fixture" if market_result.is_demo else "yfinance (delayed)"
+        market_agent = AgentExecutionSummary(
+            agent_name="Market Data Agent",
+            status=AgentStatus.COMPLETED,
+            data_freshness=market_result.data_freshness,
+            retrieved_at=market_result.retrieved_at,
+            summary=(
+                f"{source_label}: {market_result.row_count} bars | "
+                f"Close {ind.latest_close} {market_result.currency} | "
+                f"Cum. Return {ind.cumulative_return_pct}% | RSI(14) {ind.rsi_14}"
+            ),
+            data={
+                "provider": market_result.provider,
+                "is_demo": market_result.is_demo,
+                "currency": market_result.currency,
+                "row_count": market_result.row_count,
+                "indicators": ind.model_dump(),
+                "bars": [b.model_dump() for b in market_result.bars[-30:]],
+            },
+        )
+        memo = (
+            f"Market Data Agent completed for {norm_ticker} ({payload.exchange.value}, "
+            f"{payload.period.value}) using {source_label}. Latest close: {ind.latest_close} "
+            f"{market_result.currency}."
+        )
+
     return ResearchResponse(
         run_id=str(uuid4()),
         original_ticker=payload.ticker,
@@ -65,16 +111,6 @@ def run_research(payload: ResearchRequest) -> ResearchResponse:
         demo_mode=settings.demo_mode,
         llm_provider=settings.llm_provider,
         llm_model=settings.llm_model or "mock-deterministic",
-        agents=[
-            AgentExecutionSummary(
-                agent_name="Market Data Agent",
-                status=AgentStatus.STUB,
-                data_freshness=DataFreshness.UNAVAILABLE,
-                summary="Milestone 1 stub — data providers will be wired in Milestone 2.",
-            )
-        ],
-        memo_summary=(
-            f"Milestone 1 foundation active for {norm_ticker} ({payload.exchange.value}, "
-            f"{payload.period.value}). Live/demo data providers will be connected in Milestone 2."
-        ),
+        agents=[market_agent],
+        memo_summary=memo,
     )
