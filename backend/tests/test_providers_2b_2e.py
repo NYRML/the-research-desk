@@ -147,7 +147,7 @@ def test_macro_live_world_bank_partial_unavailable() -> None:
 
 # --- Integrated Research Endpoint Graceful Degradation ---
 def test_research_endpoint_graceful_degradation_when_news_fails() -> None:
-    with patch("app.main.fetch_news_data") as mock_news:
+    with patch("app.graph.workflow.fetch_news_data") as mock_news:
         mock_news.return_value = fetch_news_data("RELIANCE", Exchange.NSE, demo_mode=True)
         mock_news.return_value.article_count = 0
         mock_news.return_value.articles = []
