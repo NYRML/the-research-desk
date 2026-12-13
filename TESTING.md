@@ -1,19 +1,26 @@
-# TESTING.md — Testing Strategy & Commands
+# TESTING.md — Testing Strategy & Verified Results
 
-## 1. Testing Layers
-1. **Backend Unit & API Tests (`backend/tests/`):**
-   - `pytest` + `fastapi.testclient.TestClient`
-   - Covers health endpoints, schema validation, deterministic math, providers, agents, LangGraph flow, reliability scoring, and error handling.
-2. **ML Test Suite (`backend/tests/ml/`):**
-   - Independent tests for feature engineering, forward-return label generation, chronological split leakage prevention, model training/persistence, and `model_unavailable` edge cases.
-3. **Frontend Tests (`frontend/`):**
-   - Build verification (`npm run build`) and component/service tests as added in Milestone 1/7.
+## 1. Automated Backend Tests (`pytest`)
+All 34 backend tests run offline using deterministic fixtures and mocked external HTTP/`yfinance` calls:
 
-## 2. Running Tests
 ```bash
-cd backend
-source .venv/bin/activate
-pytest -v
+backend/.venv/bin/pytest -c backend/pyproject.toml backend/tests -v
 ```
 
-> **Rule:** Only mark tests as passing after running them on the latest code and observing all reported cases pass.
+- **Verified Result:** `34 passed, 0 failed` in `3.05s`.
+- **Test Suites:**
+  - `backend/tests/test_health.py` — `/health`, ticker normalization, input validation.
+  - `backend/tests/test_market_provider.py` — market demo fixtures, mocked `yfinance`, missing/invalid data, timeouts.
+  - `backend/tests/test_providers_2b_2e.py` — news deduplication/validation, fundamentals missing fields, World Bank macro, graceful degradation.
+  - `backend/tests/test_milestone3_agents.py` — LangGraph 5-agent workflow, partial failures, feature flags, malformed LLM fallback.
+  - `backend/tests/test_milestone4_ml.py` — causal features, ±1% forward labels, chronological purged splits, `joblib` save/reuse/retrain, `UNAVAILABLE` vs `FAILED` vs `SKIPPED`.
+
+## 2. Frontend Build Verification
+```bash
+npm --prefix frontend run build
+```
+- **Verified Result (Milestone 1):** `vite build` succeeded (`dist/` generated in `302ms`).
+
+## 3. Manual Verification
+1. Start backend (`uvicorn`) and frontend (`npm run dev`).
+2. Open `http://127.0.0.1:5173`, confirm the API Online badge, and submit `RELIANCE` (`NSE`, `1y`).

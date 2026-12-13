@@ -1,47 +1,38 @@
 # ARCHITECTURE.md — The Research Desk
 
-## 1. High-Level System Architecture
+## 1. System Architecture
 
 ```mermaid
 flowchart TD
-    UI["React + Vite Dashboard (Recharts)"] -->|HTTP/JSON| API["FastAPI Backend (/api/v1)"]
-    API --> Orch["LangGraph Orchestrator (Shared State)"]
-    API --> DB["SQLite Persistence"]
-    API --> ML["ML Pipeline (scikit-learn / joblib)"]
+    UI["React 18 + Vite Frontend"] -->|HTTP/JSON| API["FastAPI Backend (/health, /api/v1/research)"]
+    API --> Orch["LangGraph StateGraph (ResearchGraphState)"]
 
     Orch --> MarketAgent["Market Data Agent"]
     Orch --> NewsAgent["News & Sentiment Agent"]
     Orch --> FundAgent["Fundamental Research Agent"]
     Orch --> MacroAgent["Macroeconomic Agent"]
-    Orch --> SynthAgent["Synthesis Agent"]
+    Orch --> MLAgent["ML Prediction Agent"]
 
     MarketAgent --> MarketProv["Market Provider (yfinance / demo)"]
     FundAgent --> FundProv["Fundamentals Provider (yfinance / demo)"]
     NewsAgent --> NewsProv["News Provider (GDELT / RSS / demo)"]
     MacroAgent --> MacroProv["Macro Provider (World Bank / demo)"]
+    MLAgent --> MLPipe["ML Pipeline (scikit-learn / joblib)"]
 
-    NewsAgent --> LLM["LLM Abstraction (Mock / Gemini / OpenRouter)"]
-    SynthAgent --> LLM
-    Orch --> Rel["Deterministic Reliability Scorer"]
+    NewsAgent --> LLM["LLMClient (Mock / Gemini / OpenRouter)"]
 ```
 
-## 2. Layer Responsibilities
+## 2. Implemented Layers
+1. **Frontend (`frontend/`):** React 18 + Vite shell with ticker/exchange/period form, `/health` status badge, and agent execution summary cards.
+2. **Backend API (`backend/app/main.py`):** Exposes `GET /health` and `POST /api/v1/research`.
+3. **Data Providers (`backend/app/providers/`):** Independent modules for Market (`yfinance`), News (`GDELT` + `RSS`), Fundamentals (`yfinance`), and Macro (`World Bank API`), each with deterministic demo fixtures, timeouts, and explicit `DataFreshness` labels.
+4. **Specialist Agents (`backend/app/agents/`):** 5 agents producing `AgentFinding` outputs (`Market Data Agent`, `News & Sentiment Agent`, `Fundamental Research Agent`, `Macroeconomic Agent`, `ML Prediction Agent`).
+5. **LangGraph Orchestration (`backend/app/graph/workflow.py`):** `init_research` → parallel fan-out to all 5 specialist agents → `aggregate_results`. Supports feature flags (`ENABLE_FUNDAMENTAL_AGENT`, `ENABLE_MACRO_AGENT`, `ENABLE_ML_MODEL`) and isolates per-agent failures.
+6. **ML Pipeline (`backend/app/ml/`):** 5-trading-day forward-return 3-class classifier (`BULLISH` > +1%, `BEARISH` < -1%, `NEUTRAL` between -1% and +1%) with chronological purged splits and `joblib` persistence in `backend/models/`.
+7. **LLM Abstraction (`backend/app/services/llm.py`):** Supports `mock`, `gemini`, and `openrouter` with Pydantic validation, bounded retries, and automatic fallback to `mock` when API keys are absent.
 
-1. **Frontend (`frontend/`)**:
-   - Ticker, exchange (`NSE`, `NASDAQ`, `NYSE`), and analysis period input.
-   - Displays price & volume charts (Recharts), agent execution statuses, financial ratios, news sentiment, ML evaluation/prediction, deterministic reliability breakdown, and bullish/bearish research memo.
-   - Clearly displays data freshness tags (`live`, `delayed`, `historical`, `sample`) and timestamps.
-2. **Backend API (`backend/app/api/`)**:
-   - REST endpoints for health, running research, retrieving reports, ML evaluation/prediction, and optional exports.
-3. **Data Provider Layer (`backend/app/providers/`)**:
-   - Independent of agents. Standardizes outputs, records retrieval timestamps, handles timeouts/rate limits, and never silently substitutes fake data for live failures.
-4. **Agent Layer (`backend/app/agents/`)**:
-   - 5 specialized agents with Pydantic-validated inputs/outputs. Deterministic Python for all numerical calculations.
-5. **Orchestration (`backend/app/graph/`)**:
-   - LangGraph `StateGraph` with explicit shared state, conditional execution based on feature flags (`ENABLE_FUNDAMENTAL_AGENT`, `ENABLE_MACRO_AGENT`, `ENABLE_ML_MODEL`), and graceful per-agent error handling.
-6. **ML Pipeline (`backend/app/ml/`)**:
-   - Independently testable supervised 3-class classification (`Positive`, `Neutral`, `Negative`) on 5-trading-day forward returns.
-7. **Reliability Scorer (`backend/app/services/reliability.py`)**:
-   - Deterministic `R = 0.30S + 0.25F + 0.25C + 0.20A` calculator.
-8. **Database (`backend/app/database/`)**:
-   - SQLite storage for research runs and report retrieval.
+## 3. Unimplemented / Deferred Components
+- Deterministic Reliability Score calculation (`ReliabilityBreakdown` schema exists, but scoring logic is not wired).
+- SQLite database persistence / report retrieval endpoints.
+- Final Synthesis Agent memo generation.
+- PDF export, watchlists, peer comparison, and risk alerts.
