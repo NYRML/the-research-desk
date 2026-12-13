@@ -128,3 +128,5 @@ class ResearchResponse(BaseModel):
     agents: list[AgentExecutionSummary] = Field(default_factory=list)
     reliability: Optional[ReliabilityBreakdown] = None
     memo_summary: str = ""
+    instrument_status: str = "UNVERIFIED"
+    instrument_message: str = ""

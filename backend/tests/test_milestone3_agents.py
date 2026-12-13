@@ -99,3 +99,29 @@ def test_api_research_endpoint_with_langgraph() -> None:
     assert data["normalized_ticker"] == "INFY.NS"
     assert len(data["agents"]) == 5
     assert "finding" in data["agents"][0]["data"]
+
+
+def test_live_unverified_instrument_blocks_all_agents():
+    cfg = Settings(demo_mode=False)
+
+    with patch(
+        "app.graph.workflow.validate_instrument",
+        return_value={
+            "status": "UNVERIFIED",
+            "message": "Listing could not be verified.",
+        },
+    ) as validator:
+        state = run_research_workflow(
+            "MODI",
+            Exchange.NSE,
+            AnalysisPeriod.ONE_YEAR,
+            settings=cfg,
+        )
+
+    validator.assert_called_once()
+    assert state["workflow_status"] == "blocked"
+    assert len(state["findings"]) == 5
+    assert all(
+        finding["status"] == AgentStatus.SKIPPED.value
+        for finding in state["findings"]
+    )

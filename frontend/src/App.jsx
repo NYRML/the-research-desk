@@ -309,6 +309,15 @@ export default function App() {
 
   const currency = marketAgent?.data?.currency || fundamentalAgent?.data?.currency || "";
 
+  const instrumentStatus = String(report?.instrument_status || "UNVERIFIED").toUpperCase();
+  const instrumentBlocked = Boolean(report && !report.demo_mode && instrumentStatus !== "VALIDATED");
+  const instrumentVerified = Boolean(report && !report.demo_mode && instrumentStatus === "VALIDATED");
+  const instrumentBannerClass = instrumentBlocked
+    ? "instrument-blocked"
+    : instrumentVerified
+      ? "instrument-verified"
+      : "instrument-demo";
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -402,6 +411,27 @@ export default function App() {
             <Metric label="Data mode" value={report.demo_mode ? "DEMO" : "LIVE"} hint="Market data environment" />
             <Metric label="LLM provider" value={titleCase(report.llm_provider || "N/A")} hint={report.llm_model || "Configured provider"} />
             <Metric label="Currency" value={currency || "N/A"} hint="Market data currency" />
+          </section>
+
+          <section className={`instrument-banner ${instrumentBannerClass}`}>
+            {instrumentBlocked ? <AlertCircle size={19} /> : <ShieldCheck size={19} />}
+            <div>
+              <strong>
+                {instrumentBlocked
+                  ? `RESEARCH BLOCKED · ${instrumentStatus}`
+                  : instrumentVerified
+                    ? "INSTRUMENT VERIFIED"
+                    : "DEMO MODE · SYNTHETIC DATA"}
+              </strong>
+              <p>
+                {report.instrument_message ||
+                  (instrumentBlocked
+                    ? "The listing could not be verified. Research agents were not run."
+                    : instrumentVerified
+                      ? "The selected ticker and exchange were verified."
+                      : "This report uses synthetic sample data. The instrument listing is unverified.")}
+              </p>
+            </div>
           </section>
 
           {report.memo_summary && (

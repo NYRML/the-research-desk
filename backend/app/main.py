@@ -94,4 +94,6 @@ def run_research(payload: ResearchRequest) -> ResearchResponse:
         llm_model=settings.llm_model or "mock-deterministic",
         agents=agents,
         memo_summary=final_state.get("memo_summary", ""),
+        instrument_status=final_state.get("instrument_status", "UNVERIFIED"),
+        instrument_message=final_state.get("instrument_message", ""),
     )

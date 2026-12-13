@@ -916,3 +916,49 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Instrument validation banner */
+.instrument-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  margin: 18px 0;
+  border: 1px solid var(--border, #334155);
+  border-radius: 12px;
+  background: var(--panel, #111827);
+}
+
+.instrument-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.instrument-banner strong {
+  display: block;
+  font-size: 0.78rem;
+  letter-spacing: 0.07em;
+  margin-bottom: 5px;
+}
+
+.instrument-banner p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--muted, #94a3b8);
+}
+
+.instrument-demo {
+  border-color: #a87932;
+  color: #e9b45e;
+}
+
+.instrument-verified {
+  border-color: #287a58;
+  color: #58c995;
+}
+
+.instrument-blocked {
+  border-color: #a94343;
+  color: #ff7777;
+}

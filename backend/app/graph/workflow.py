@@ -16,6 +16,7 @@ from app.config import Settings, get_settings
 from app.providers.fundamentals import fetch_fundamental_data
 from app.providers.macro import fetch_macro_data
 from app.providers.market import fetch_market_data
+from app.providers.instrument import VALIDATED, UNVERIFIED, validate_instrument
 from app.providers.news import fetch_news_data
 from app.schemas import AgentStatus, AnalysisPeriod, Exchange, normalize_ticker
 
@@ -41,6 +42,8 @@ class ResearchGraphState(TypedDict, total=False):
     findings: list[dict[str, Any]]
     workflow_status: str
     memo_summary: str
+    instrument_status: str
+    instrument_message: str
 
 
 def _init_node(state: ResearchGraphState) -> dict[str, Any]:
@@ -224,6 +227,57 @@ def run_research_workflow(
 ) -> ResearchGraphState:
     """Execute the compiled LangGraph workflow and return final shared state."""
     cfg = settings or get_settings()
+
+    # Demo mode uses synthetic data and must never imply live verification.
+    if cfg.demo_mode:
+        instrument_result = {
+            "status": UNVERIFIED,
+            "message": (
+                "Demo mode: instrument listing is unverified. "
+                "Research uses synthetic sample data."
+            ),
+        }
+    else:
+        instrument_result = validate_instrument(ticker, exchange)
+
+    instrument_status = instrument_result.get("status", UNVERIFIED)
+    instrument_message = instrument_result.get(
+        "message", "Instrument listing could not be verified."
+    )
+
+    # Never run research agents against an unverified live instrument.
+    if not cfg.demo_mode and instrument_status != VALIDATED:
+        skipped_findings = [
+            AgentFinding(
+                agent_name=name,
+                status=AgentStatus.SKIPPED,
+                confidence_explanation=instrument_message,
+            ).model_dump()
+            for name in [
+                "Market Data Agent",
+                "News & Sentiment Agent",
+                "Fundamental Research Agent",
+                "Macro Research Agent",
+                "ML Prediction Agent",
+            ]
+        ]
+
+        normalized = normalize_ticker(ticker, exchange)
+        return {
+            "ticker": ticker,
+            "normalized_ticker": normalized,
+            "exchange": exchange,
+            "period": period,
+            "demo_mode": False,
+            "findings": skipped_findings,
+            "workflow_status": "blocked",
+            "memo_summary": (
+                f"Research blocked for {normalized}: {instrument_message}"
+            ),
+            "instrument_status": instrument_status,
+            "instrument_message": instrument_message,
+        }
+
     compiled = build_research_graph()
     initial_state: ResearchGraphState = {
         "ticker": ticker,
@@ -233,5 +287,7 @@ def run_research_workflow(
         "enable_fundamental_agent": cfg.enable_fundamental_agent,
         "enable_macro_agent": cfg.enable_macro_agent,
         "enable_ml_model": cfg.enable_ml_model,
+        "instrument_status": instrument_status,
+        "instrument_message": instrument_message,
     }
     return compiled.invoke(initial_state)

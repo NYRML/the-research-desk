@@ -164,6 +164,49 @@ def test_research_endpoint_graceful_degradation_when_news_fails() -> None:
     assert len(data["agents"]) == 5
     statuses = {a["agent_name"]: a["status"] for a in data["agents"]}
     assert statuses["Market Data Agent"] == "completed"
-    assert statuses["News & Sentiment Agent"] == "failed"
+    assert statuses["News & Sentiment Agent"] == "unavailable"
     assert statuses["Fundamental Research Agent"] == "completed"
     assert statuses["Macroeconomic Agent"] == "completed"
+
+def test_google_news_rss_fallback_filters_irrelevant_articles() -> None:
+    relevant = NewsArticle(
+        title="Reliance Industries announces expansion",
+        publisher="Google News",
+        url="https://example.com/reliance",
+        source_type="google_news_rss",
+    )
+    irrelevant = NewsArticle(
+        title="Tata Motors announces new vehicle",
+        publisher="Google News",
+        url="https://example.com/tata",
+        source_type="google_news_rss",
+    )
+
+    with patch(
+        "app.providers.news._fetch_gdelt",
+        return_value=[],
+    ), patch(
+        "app.providers.news._fetch_rss",
+        return_value=[relevant, irrelevant],
+    ):
+        res = fetch_news_data("RELIANCE", Exchange.NSE)
+
+    assert res.article_count == 1
+    assert res.articles[0].title == relevant.title
+    assert res.articles[0].source_type == "google_news_rss"
+
+
+def test_google_news_rss_failure_returns_unavailable() -> None:
+    with patch(
+        "app.providers.news._fetch_gdelt",
+        side_effect=TimeoutError("GDELT timeout"),
+    ), patch(
+        "app.providers.news._fetch_rss",
+        side_effect=TimeoutError("RSS timeout"),
+    ):
+        res = fetch_news_data("RELIANCE", Exchange.NSE)
+
+    assert res.data_freshness == DataFreshness.UNAVAILABLE
+    assert res.article_count == 0
+    assert "GDELT timeout" in (res.error or "")
+    assert "RSS timeout" in (res.error or "")

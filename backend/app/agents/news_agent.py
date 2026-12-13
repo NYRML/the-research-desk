@@ -47,7 +47,11 @@ def run_news_agent(news: NewsDataResult, llm_client: Optional[LLMClient] = None)
     if news.article_count == 0:
         return AgentFinding(
             agent_name="News & Sentiment Agent",
-            status=AgentStatus.FAILED if news.error else AgentStatus.COMPLETED,
+            status=(
+    AgentStatus.UNAVAILABLE
+    if news.error
+    else AgentStatus.COMPLETED
+),
             key_findings=["No news articles were retrieved for analysis."],
             data_sources=[news.provider],
             retrieved_at=news.retrieved_at,
